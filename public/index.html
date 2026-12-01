@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07070b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Melhores do Ano 2026</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<style>
+:root{--cw:min(74vw,330px)}
+#app{min-height:100dvh}
+.center-col{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 24px max(28px,env(safe-area-inset-bottom));gap:14px}
+.center-col h2{font-size:1.9rem;letter-spacing:-.03em;line-height:1.1}
+.center-col p{max-width:30ch;line-height:1.4}
+.logo{font-size:2.5rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.logo small{display:block;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:10px}
+
+/* cadastro */
+.form{width:100%;max-width:360px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.pick{position:relative;width:168px;height:168px;border-radius:50%;background:var(--glass);border:2px dashed rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:3rem}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick.has{border:3px solid transparent;background:var(--grad)}
+.pick.has img{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:50%}
+.row{display:flex;gap:10px;width:100%}
+.row .btn{flex:1;padding:.8em .6em;font-size:.95rem}
+.input{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--txt);background:var(--glass);border:1px solid var(--stroke);border-radius:18px;padding:1em 1.1em;outline:none;text-align:center;transition:border-color .2s,box-shadow .2s}
+.input:focus{border-color:var(--g1);box-shadow:0 0 0 4px rgba(253,38,122,.18)}
+.input::placeholder{color:#6d6d78}
+.err{color:#ff6b6b;font-weight:600;font-size:.92rem;min-height:1.2em}
+.link{background:none;border:0;color:var(--mut);font-size:.95rem;text-decoration:underline;cursor:pointer;padding:8px}
+
+/* sala de espera */
+.big-av{width:150px;height:150px;border:3px solid transparent;background:var(--grad) border-box;padding:3px}
+.big-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+
+/* votação */
+.vote{display:flex;flex-direction:column;height:100dvh;padding:max(env(safe-area-inset-top),12px) 0 max(env(safe-area-inset-bottom),14px)}
+.vhead{margin:0 14px;padding:14px 16px 15px;border-radius:24px;flex:0 0 auto}
+.vhead .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.vnum{font-weight:800;font-size:.8rem;letter-spacing:.14em;color:var(--mut)}
+.vnum b{color:var(--txt)}
+.vhead h1{font-size:1.6rem;letter-spacing:-.03em;line-height:1.08}
+.vhead p{font-size:.86rem;color:var(--mut);line-height:1.38;margin-top:6px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 4px;scrollbar-width:none;flex:0 0 auto}
+.strip::-webkit-scrollbar,.deck::-webkit-scrollbar{display:none}
+.mini{flex:0 0 auto;width:46px;height:46px;border-radius:50%;padding:2px;border:2px solid transparent;background:none;opacity:.5;transition:all .3s var(--ease);cursor:pointer}
+.mini.on{border-color:var(--g1);opacity:1;transform:scale(1.1)}
+.mini img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.deck{position:relative;flex:1 1 auto;min-height:0;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 0;scrollbar-width:none;align-items:stretch;-webkit-overflow-scrolling:touch}
+.deck::before,.deck::after{content:'';flex:0 0 calc((100% - var(--cw))/2 - 12px)}
+.pcard{flex:0 0 var(--cw);scroll-snap-align:center;position:relative;border-radius:32px;overflow:hidden;transform:scale(.9);opacity:.55;
+  transition:transform .4s var(--ease),opacity .4s;box-shadow:0 28px 50px -22px rgba(0,0,0,.85);background:#1a1a22}
+.pcard.on{transform:scale(1);opacity:1}
+.pcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,0) 48%)}
+.pname{position:absolute;left:20px;right:20px;bottom:20px;font-size:2rem;font-weight:800;letter-spacing:-.03em;line-height:1.04;text-shadow:0 2px 20px rgba(0,0,0,.5);word-break:break-word}
+.vbar{padding:8px 14px 0;flex:0 0 auto}
+.vbar .btn{width:100%;font-size:1.12rem;padding:1.05em 1em;display:flex;align-items:center;justify-content:center;gap:.5em}
+.vbar .btn b{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;opacity:0;pointer-events:none;transition:opacity .3s}
+.sheet-bg.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;transform:translateY(105%);transition:transform .45s var(--ease);padding:26px 22px max(24px,env(safe-area-inset-bottom));
+  background:rgba(28,28,36,.96);border-top:1px solid var(--stroke);border-radius:30px 30px 0 0;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.sheet.show{transform:none}
+.sheet .av{width:96px;height:96px}
+.sheet h3{font-size:1.5rem;letter-spacing:-.02em;line-height:1.15}
+.sheet p{color:var(--mut);font-size:.95rem;line-height:1.4;max-width:32ch}
+
+/* aguardando */
+.lock{font-size:3.4rem;animation:pop .6s var(--ease) both}
+.progress{width:min(280px,80vw);display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:8px}
+.bar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:99px;transition:width .6s var(--ease)}
+.catchip{margin-top:10px;font-size:.9rem}
+
+/* revelação e final */
+.dots i{display:inline-block;width:.45em;height:.45em;border-radius:50%;background:currentColor;margin:0 .12em;animation:bounce 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-.5em);opacity:1}}
+.wlist{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin:6px 0}
+.wcard{width:150px;display:flex;flex-direction:column;align-items:center;gap:10px;animation:pop .7s var(--ease) both}
+.wcard .av{width:132px;height:132px;border:3px solid transparent;background:var(--grad) border-box}
+.wcard b{font-size:1.3rem;letter-spacing:-.02em;line-height:1.1;word-break:break-word}
+.wcard small{color:var(--mut);font-weight:600}
+.plist{display:flex;flex-direction:column;gap:10px;width:min(360px,100%);margin-top:6px}
+.prow{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:22px;text-align:left;animation:fadeIn .6s var(--ease) both}
+.prow .av{width:56px;height:56px;flex:0 0 auto}
+.prow .t{flex:1;min-width:0}
+.prow .t b{display:block;font-size:1.12rem;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .t small{color:var(--mut);font-weight:600}
+.prow .m{font-size:1.8rem}
+</style>
+</head>
+<body>
+<div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+<div id="conn">Reconectando...</div>
+<main id="app"></main>
+<div id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const photo = p => `/photo/${p.id}?v=${p.ver}`;
+const app = $('#app');
+
+let creds = null;
+try { creds = JSON.parse(localStorage.getItem('mda_creds')); } catch (e) {}
+let S = null, es = null, curKey = '', editing = false;
+let draft = { name: '', photo: null };
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+async function api(path, body) {
+  try {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Algo deu errado.');
+    return j;
+  } catch (e) { if (e instanceof TypeError) throw new Error('Sem conexão. Tente de novo.'); throw e; }
+}
+
+/* ---------- conexão em tempo real ---------- */
+function connect() {
+  if (es) es.close();
+  const q = creds ? `?pid=${encodeURIComponent(creds.id)}&token=${encodeURIComponent(creds.token)}` : '';
+  es = new EventSource('/events' + q);
+  es.onopen = () => $('#conn').classList.remove('show');
+  es.onmessage = e => { S = JSON.parse(e.data); onState(); };
+  es.onerror = () => {
+    $('#conn').classList.add('show');
+    if (es.readyState === 2) setTimeout(connect, 2000);
+  };
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!es || es.readyState === 2)) connect();
+});
+
+function onState() {
+  if (creds && !S.me) { // cadastro sumiu (removido ou servidor reiniciado)
+    creds = null; localStorage.removeItem('mda_creds'); connect(); return;
+  }
+  const v = pickView();
+  const key = [v, S.catIdx, S.revealShown ? 1 : 0, S.finalStep, S.me ? 1 : 0].join('|');
+  if (key !== curKey) { curKey = key; app.innerHTML = views[v].render(); views[v].mount && views[v].mount(); }
+  else views[v].update && views[v].update();
+}
+function pickView() {
+  if (!S.me) return S.phase === 'lobby' ? 'join' : 'closed';
+  if (editing && S.phase === 'lobby') return 'join';
+  if (S.phase === 'lobby') return 'lobby';
+  if (S.phase === 'voting') return S.hasVoted ? 'voted' : 'vote';
+  if (S.phase === 'reveal') return 'reveal';
+  return 'final';
+}
+
+/* ---------- foto ---------- */
+function toSquareJpeg(file) {
+  return new Promise((ok, ko) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const size = 512, c = document.createElement('canvas'); c.width = c.height = size;
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('Não consegui abrir essa foto.')); };
+    img.src = url;
+  });
+}
+
+const views = {};
+
+/* ---------- cadastro ---------- */
+views.join = {
+  render() {
+    const isEdit = !!S.me;
+    if (isEdit && !draft.name) draft.name = S.me.name;
+    return `<div class="center-col fade-in">
+      <div class="logo"><small>Festa de fim de ano</small>Melhores do <span class="grad-text">Ano</span></div>
+      <p class="muted">${isEdit ? 'Edite seu perfil.' : 'Quem é você? Cadastre seu nome e uma foto.'}</p>
+      <div class="form">
+        <div class="pick ${draft.photo || isEdit ? 'has' : ''}" id="pick">${draft.photo ? `<img src="${draft.photo}" alt="">` : isEdit ? `<img src="${photo(S.me)}" alt="">` : '📸'}</div>
+        <div class="row">
+          <button class="btn ghost" id="selfie" type="button">📷 Selfie</button>
+          <button class="btn ghost" id="gallery" type="button">🖼️ Galeria</button>
+        </div>
+        <input type="file" id="fSelfie" accept="image/*" capture="user" hidden>
+        <input type="file" id="fGallery" accept="image/*" hidden>
+        <input class="input" id="name" maxlength="24" placeholder="Seu nome" autocomplete="off" autocapitalize="words" value="${esc(draft.name)}">
+        <div class="err" id="err"></div>
+        <button class="btn big block" id="go" type="button">${isEdit ? 'Salvar' : 'Entrar na festa'}</button>
+        ${isEdit ? '<button class="link" id="cancel" type="button">Cancelar</button>' : ''}
+      </div></div>`;
+  },
+  mount() {
+    const isEdit = !!S.me;
+    const err = m => { $('#err').textContent = m || ''; };
+    const onFile = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        draft.photo = await toSquareJpeg(f);
+        const pk = $('#pick'); pk.classList.add('has'); pk.innerHTML = `<img src="${draft.photo}" alt="">`; err();
+      } catch (x) { err(x.message); }
+      e.target.value = '';
+    };
+    $('#selfie').onclick = () => $('#fSelfie').click();
+    $('#gallery').onclick = () => $('#fGallery').click();
+    $('#pick').onclick = () => $('#fGallery').click();
+    $('#fSelfie').onchange = onFile; $('#fGallery').onchange = onFile;
+    $('#name').oninput = e => { draft.name = e.target.value; };
+    if (isEdit) $('#cancel').onclick = () => { editing = false; draft = { name: '', photo: null }; curKey = ''; onState(); };
+    $('#go').onclick = async () => {
+      const name = draft.name.trim();
+      if (!name) return err('Digite seu nome.');
+      if (!draft.photo && !isEdit) return err('Tire ou escolha uma foto.');
+      const btn = $('#go'); btn.disabled = true; btn.textContent = 'Enviando...'; err();
+      try {
+        const r = await api('/api/join', { name, photo: draft.photo, pid: creds && creds.id, token: creds && creds.token });
+        creds = r; localStorage.setItem('mda_creds', JSON.stringify(creds));
+        editing = false; draft = { name: '', photo: null }; curKey = ''; connect();
+      } catch (x) { err(x.message); btn.disabled = false; btn.textContent = isEdit ? 'Salvar' : 'Entrar na festa'; }
+    };
+  }
+};
+
+views.closed = {
+  render() {
+    return `<div class="center-col fade-in"><div class="lock">🚪</div><h2>A votação já começou</h2>
+      <p class="muted">Não dá para entrar agora. Fale com o anfitrião se precisar.</p></div>`;
+  }
+};
+
+/* ---------- sala de espera ---------- */
+views.lobby = {
+  render() {
+    return `<div class="center-col fade-in">
+      <div class="eyebrow">Você está dentro</div>
+      <div class="av big-av pop"><img src="${photo(S.me)}" alt=""></div>
+      <h2>${esc(S.me.name)}</h2>
+      <p class="muted">Aguarde. O anfitrião vai liberar a votação em instantes.</p>
+      <div class="pill"><span class="dot"></span><b id="cnt">${S.total}</b>&nbsp;na sala</div>
+      <button class="link" id="edit" type="button">Editar perfil</button></div>`;
+  },
+  mount() { $('#edit').onclick = () => { editing = true; draft = { name: S.me.name, photo: null }; curKey = ''; onState(); }; },
+  update() { const c = $('#cnt'); if (c) c.textContent = S.total; }
+};
+
+/* ---------- votação ---------- */
+views.vote = {
+  render() {
+    const c = S.cat, list = S.candidates || [];
+    if (!list.length) return `<div class="center-col"><h2>Sem candidatos</h2><p class="muted">Aguarde o anfitrião.</p></div>`;
+    return `<section class="vote">
+      <header class="vhead glass fade-in">
+        <div class="top"><span class="vnum"><b>${pad(c.num)}</b> / ${pad(c.total)}</span><span style="font-size:1.6rem">${c.emoji}</span></div>
+        <h1>${esc(c.title)}</h1><p>${esc(c.desc)}</p>
+      </header>
+      <div class="strip" id="strip">${list.map((p, i) => `<button class="mini" data-i="${i}" type="button"><img src="${photo(p)}" alt=""></button>`).join('')}</div>
+      <div class="deck" id="deck">${list.map((p, i) => `<article class="pcard" data-i="${i}"><img src="${photo(p)}" alt="" draggable="false"><div class="shade"></div><div class="pname">${esc(p.name)}</div></article>`).join('')}</div>
+      <div class="vbar"><button class="btn" id="voteBtn" type="button">❤️ Votar em <b id="vname"></b></button></div>
+    </section>
+    <div class="sheet-bg" id="sbg"></div>
+    <div class="sheet" id="sheet">
+      <img class="av" id="sav" alt=""><h3 id="sh3"></h3>
+      <p>em <b>${esc(c.title)}</b>. Seu voto é secreto e não dá para trocar depois.</p>
+      <button class="btn big block" id="confirm" type="button">Confirmar voto</button>
+      <button class="link" id="back" type="button">Voltar</button>
+    </div>`;
+  },
+  mount() {
+    const list = S.candidates, deck = $('#deck'), cards = [...deck.children].filter(n => n.classList.contains('pcard'));
+    const minis = [...$('#strip').children];
+    let idx = 0, raf = 0;
+    const setIdx = i => {
+      idx = i;
+      cards.forEach((c, k) => c.classList.toggle('on', k === i));
+      minis.forEach((m, k) => m.classList.toggle('on', k === i));
+      $('#vname').textContent = list[i].name;
+      const m = minis[i]; if (m) { const st = $('#strip'); st.scrollTo({ left: m.offsetLeft - st.clientWidth / 2 + m.offsetWidth / 2, behavior: 'smooth' }); }
+    };
+    const go = i => { const c = cards[i]; deck.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - deck.clientWidth / 2, behavior: 'smooth' }); };
+    deck.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const mid = deck.scrollLeft + deck.clientWidth / 2; let best = 0, bd = 1e9;
+        cards.forEach((c, k) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = k; } });
+        if (best !== idx) setIdx(best);
+      });
+    }, { passive: true });
+    minis.forEach((m, i) => m.onclick = () => go(i));
+    cards.forEach((c, i) => c.onclick = () => { if (i !== idx) go(i); });
+    setIdx(0);
+
+    const sheet = $('#sheet'), sbg = $('#sbg');
+    const close = () => { sheet.classList.remove('show'); sbg.classList.remove('show'); };
+    $('#voteBtn').onclick = () => {
+      const p = list[idx];
+      $('#sav').src = photo(p); $('#sh3').textContent = `Votar em ${p.name}?`;
+      sheet.classList.add('show'); sbg.classList.add('show');
+    };
+    sbg.onclick = close; $('#back').onclick = close;
+    $('#confirm').onclick = async () => {
+      const btn = $('#confirm'); btn.disabled = true; btn.textContent = 'Enviando...';
+      try {
+        await api('/api/vote', { pid: creds.id, token: creds.token, catIdx: S.catIdx, candidateId: list[idx].id });
+        S.hasVoted = true; curKey = ''; onState();
+      } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = 'Confirmar voto'; close(); }
+    };
+  }
+};
+
+views.voted = {
+  render() {
+    return `<div class="center-col fade-in"><div class="lock">🔒</div><h2>Voto registrado</h2>
+      <p class="muted">Seu voto é secreto. Aguarde a próxima etapa.</p>
+      <div class="progress"><div class="bar"><i id="pbar"></i></div><span class="muted" id="ptxt"></span></div>
+      <div class="pill catchip">${S.cat.emoji}&nbsp;${esc(S.cat.title)}</div></div>`;
+  },
+  mount() { this.update(); },
+  update() {
+    const b = $('#pbar'), t = $('#ptxt'); if (!b) return;
+    b.style.width = (S.total ? S.voted / S.total * 100 : 0) + '%';
+    t.textContent = `${S.voted} de ${S.total} já votaram`;
+  }
+};
+
+/* ---------- resultado ---------- */
+views.reveal = {
+  render() {
+    const c = S.cat;
+    if (!S.revealShown) return `<div class="center-col"><div style="font-size:3.4rem">${c.emoji}</div><div class="eyebrow">${esc(c.title)}</div>
+      <h2>Olhe para o telão<span class="dots">&nbsp;<i></i><i></i><i></i></span></h2></div>`;
+    const r = S.result;
+    if (!r || !r.winners.length) return `<div class="center-col fade-in"><div class="lock">🤷</div><div class="eyebrow">${esc(c.title)}</div><h2>Ninguém votou</h2></div>`;
+    const tie = r.winners.length > 1;
+    return `<div class="center-col fade-in"><div class="eyebrow">${c.emoji} ${esc(c.title)}</div>
+      <h2>${tie ? 'Empate!' : '🏆 Vencedor'}</h2>
+      <div class="wlist">${r.winners.map(w => `<div class="wcard"><img class="av" src="${photo(w)}" alt=""><b>${esc(w.name)}</b><small>${w.n} ${w.n === 1 ? 'voto' : 'votos'} · ${w.pct}%</small></div>`).join('')}</div>
+      <p class="muted">Aguarde a próxima categoria.</p></div>`;
+  }
+};
+
+views.final = {
+  render() {
+    const medals = ['🥇', '🥈', '🥉'];
+    if (!S.finalStep) return `<div class="center-col"><div class="lock">🏆</div><h2>Ranking final</h2>
+      <p class="muted">Olhe para o telão. O top ${S.podiumSize} vem aí<span class="dots">&nbsp;<i></i><i></i><i></i></span></p></div>`;
+    const list = [...S.podium].sort((a, b) => a.rank - b.rank);
+    return `<div class="center-col" style="justify-content:flex-start;padding-top:max(48px,env(safe-area-inset-top))">
+      <div class="eyebrow">Melhores do Ano 2026</div><h2>Ranking final</h2>
+      <div class="plist">${list.map(p => `<div class="prow glass"><span class="m">${medals[p.rank - 1]}</span><img class="av" src="${photo(p)}" alt="">
+        <div class="t"><b>${esc(p.name)}</b><small>${p.wins} ${p.wins === 1 ? 'categoria' : 'categorias'} · ${p.votes} votos</small></div></div>`).join('')}</div></div>`;
+  }
+};
+
+connect();
+</script>
+</body>
+</html>

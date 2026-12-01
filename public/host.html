@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Melhores do Ano 2026 | Telão</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<style>
+html,body{overflow:hidden}
+#app{height:100vh;width:100vw}
+section{height:100vh;width:100vw;padding:3.4vh 4vw;display:flex;flex-direction:column}
+.mega{font-size:clamp(3rem,7.4vw,9rem);font-weight:800;letter-spacing:-.05em;line-height:.92}
+.lead{font-size:clamp(1.1rem,1.7vw,2rem);color:var(--mut);line-height:1.35;max-width:26ch}
+footer.hbar{display:flex;justify-content:center;align-items:center;gap:16px;padding-top:2vh;min-height:9vh}
+footer.hbar .btn{font-size:clamp(1rem,1.5vw,1.7rem)}
+
+/* menu discreto */
+#menuBtn{position:fixed;top:14px;right:14px;z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid var(--stroke);background:var(--glass);color:#fff;font-size:1.3rem;cursor:pointer;opacity:0;transition:opacity .3s}
+body:hover #menuBtn{opacity:.35}#menuBtn:hover,#menuBtn.open{opacity:1!important}
+#menu{position:fixed;top:64px;right:14px;z-index:30;min-width:290px;padding:8px;display:none;flex-direction:column;gap:4px;background:rgba(28,28,36,.96)}
+#menu.show{display:flex}
+#menu button{background:none;border:0;color:#fff;font-size:.95rem;font-weight:600;text-align:left;padding:.8em 1em;border-radius:14px;cursor:pointer}
+#menu button:hover{background:rgba(255,255,255,.08)}
+#menu .danger{color:#ff6b6b}
+
+/* lobby */
+.h-lobby{display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:1fr auto;gap:3vw}
+.l-left{display:flex;flex-direction:column;justify-content:center;gap:2.4vh}
+.l-left .mega em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qrwrap{display:flex;align-items:center;gap:1.6vw;margin-top:1vh}
+.qr{background:#fff;border-radius:2.2vh;padding:1.2vh;width:clamp(180px,25vh,300px);height:clamp(180px,25vh,300px);box-shadow:0 30px 70px -20px rgba(253,38,122,.5)}
+.qr img{width:100%;height:100%;display:block}
+.join-url{font-size:clamp(1rem,1.5vw,1.8rem);font-weight:700;letter-spacing:-.01em;word-break:break-all}
+.qrwrap select{margin-top:8px;background:var(--glass);color:#fff;border:1px solid var(--stroke);border-radius:10px;padding:6px 8px;font-size:.85rem;max-width:100%}
+.qrwrap select option{color:#000}
+.l-right{display:flex;flex-direction:column;gap:2vh;min-height:0}
+.count{font-size:clamp(1.1rem,1.7vw,2rem);color:var(--mut);font-weight:600}
+.count b{font-size:clamp(2.4rem,4.4vw,5rem);color:var(--txt);letter-spacing:-.04em;margin-right:.15em}
+.plist{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(84px,9vw,130px),1fr));gap:2.2vh 1vw;align-content:start;padding:6px;scrollbar-width:none}
+.plist::-webkit-scrollbar{display:none}
+.plist.empty::before{content:'Aguardando o primeiro participante...';color:var(--mut);grid-column:1/-1;font-size:1.3rem;padding:3vh 0}
+.ptile{position:relative;display:flex;flex-direction:column;align-items:center;gap:.8vh;text-align:center}
+.ptile .av{width:clamp(64px,7vw,104px);height:clamp(64px,7vw,104px);border:3px solid transparent;background:var(--grad) border-box}
+.ptile span{font-weight:700;font-size:clamp(.8rem,1.05vw,1.25rem);letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptile .rm{position:absolute;top:-4px;right:calc(50% - clamp(32px,3.5vw,52px) - 6px);width:22px;height:22px;border-radius:50%;border:0;background:#b3261e;color:#fff;font-size:14px;line-height:1;cursor:pointer;opacity:0;transition:opacity .2s}
+.ptile:hover .rm{opacity:1}
+.h-lobby footer.hbar{grid-column:1/-1}
+
+/* votação */
+.h-vote{gap:2.4vh}
+.topline{display:flex;align-items:center;gap:1.6vw}
+.cbar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.cbar i{display:block;height:100%;background:var(--grad);border-radius:99px}
+.vmain{flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 1fr;gap:3vw;align-items:center}
+.v-left{display:flex;flex-direction:column;gap:2vh}
+.v-left .emoji{font-size:clamp(3rem,6vw,7rem);line-height:1}
+.ctitle{font-size:clamp(2.6rem,5.4vw,7rem);font-weight:800;letter-spacing:-.045em;line-height:.98}
+.cdesc{font-size:clamp(1.05rem,1.75vw,2.1rem);color:#c9c9d2;line-height:1.38;max-width:34ch}
+.v-right{display:flex;flex-direction:column;align-items:center;gap:2vh;min-height:0;max-height:100%}
+.ring{position:relative;width:clamp(170px,26vh,300px);height:clamp(170px,26vh,300px);flex:0 0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10;stroke-linecap:round}
+.ring .tr{stroke:rgba(255,255,255,.1)}
+.ring .pg{stroke:url(#rg);transition:stroke-dashoffset .7s var(--ease)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .in b{font-size:clamp(2.4rem,5vw,5.4rem);letter-spacing:-.05em;line-height:1}
+.ring .in small{color:var(--mut);font-weight:600;font-size:clamp(.8rem,1.1vw,1.3rem);margin-top:.4em}
+.faltam{font-size:clamp(1.2rem,2vw,2.4rem);font-weight:800;letter-spacing:-.02em}
+.pgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:1.4vh .9vw;overflow:hidden;max-height:36vh;padding:4px}
+.pv{position:relative;width:clamp(46px,4.4vw,74px);transition:all .5s var(--ease)}
+.pv .av{width:100%;aspect-ratio:1;filter:grayscale(1) brightness(.55);border:3px solid transparent;transition:all .5s var(--ease)}
+.pv.done .av{filter:none;border-color:var(--ok);transform:scale(1.04)}
+.pv i{position:absolute;right:-3px;bottom:-3px;width:44%;aspect-ratio:1;border-radius:50%;background:var(--ok);color:#052;font-style:normal;font-weight:800;display:none;align-items:center;justify-content:center;font-size:clamp(.6rem,.9vw,1rem)}
+.pv.done i{display:flex;animation:pop .5s var(--ease)}
+.pv:not(.done){animation:wait 2.4s ease-in-out infinite}
+@keyframes wait{50%{opacity:.6}}
+#btnReveal.ready{animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 14px rgba(253,38,122,.16),0 12px 40px -6px rgba(253,38,122,.9)}}
+
+/* revelação */
+.h-reveal{align-items:center;text-align:center}
+.suspense{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center}
+.suspense .big{font-size:clamp(3rem,8vw,9rem);line-height:1}
+.suspense h1{font-size:clamp(2.6rem,6vw,7.4rem);letter-spacing:-.045em;font-weight:800}
+.dots i{display:inline-block;width:.3em;height:.3em;border-radius:50%;background:currentColor;margin:0 .08em;animation:bounce 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-.4em);opacity:1}}
+.rv{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:auto 1fr;gap:5vw;align-items:center;justify-content:center;padding:1vh 4vw}
+.winners{display:flex;gap:2vw;align-items:center;justify-content:center;flex-wrap:wrap}
+.wcard{position:relative;border-radius:3.4vh;overflow:hidden;box-shadow:0 40px 90px -30px rgba(253,38,122,.7);background:#1a1a22;animation:flip .9s var(--ease) both}
+.winners.n1 .wcard{height:min(60vh,620px);aspect-ratio:3/4}
+.winners.n2 .wcard,.winners.nm .wcard{height:min(40vh,400px);aspect-ratio:3/4}
+.wcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wcard .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,0) 50%)}
+.wcard .wname{position:absolute;left:5%;right:5%;bottom:4%;text-align:left;font-weight:800;letter-spacing:-.03em;line-height:1.02;font-size:clamp(1.6rem,3vw,3.6rem);word-break:break-word}
+@keyframes flip{from{opacity:0;transform:perspective(900px) rotateY(-70deg) scale(.7)}to{opacity:1;transform:none}}
+.wmeta{text-align:left;display:flex;flex-direction:column;gap:2vh}
+.wmeta .tag{font-size:clamp(1rem,1.5vw,1.8rem);color:var(--mut);font-weight:700}
+.wmeta h2{font-size:clamp(2.6rem,5.8vw,7rem);letter-spacing:-.045em;line-height:.98;font-weight:800}
+.wmeta .vt{font-size:clamp(1.3rem,2.4vw,3rem);font-weight:700}
+.others{display:flex;flex-direction:column;gap:1.2vh;margin-top:1vh;max-width:34vw}
+.orow{display:grid;grid-template-columns:clamp(34px,3vw,52px) 1fr auto;gap:1vw;align-items:center;font-size:clamp(.95rem,1.4vw,1.6rem);font-weight:600}
+.orow .av{width:clamp(34px,3vw,52px);height:clamp(34px,3vw,52px)}
+.orow .ob{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}
+.orow .ob i{display:block;height:100%;background:rgba(255,255,255,.55);border-radius:99px}
+.orow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orow .cn{color:var(--mut)}
+
+/* final */
+.h-final{align-items:center;text-align:center;gap:1.4vh}
+.ftitle{font-size:clamp(2.6rem,5.4vw,6.6rem);font-weight:800;letter-spacing:-.05em;line-height:1}
+.podium{flex:1;min-height:0;width:100%;max-width:1500px;display:flex;align-items:flex-end;justify-content:center;gap:2vw;padding:1vh 0}
+.slot{flex:1;max-width:30%;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.slot.r1{height:100%}.slot.r2{height:80%}.slot.r3{height:64%}
+.pc{position:relative;flex:1;min-height:0;border-radius:3vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:2vh 1.2vw;gap:.8vh;
+  background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.slot.on .pc{border-color:transparent;background:#17171f}
+.slot.r1.on .pc{box-shadow:0 0 0 3px #ffd60a,0 40px 100px -30px rgba(255,214,10,.45)}
+.slot.fresh .pc{animation:rise .9s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8vh) scale(.88)}to{opacity:1;transform:none}}
+.pc .pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.1) 55%,rgba(0,0,0,0) 100%)}
+.pc>*:not(.pimg):not(.shade){position:relative;z-index:1}
+.pc .q{font-size:clamp(4rem,9vw,11rem);font-weight:800;color:rgba(255,255,255,.14);line-height:1;margin:auto 0}
+.pc .rk{font-weight:800;color:var(--mut);font-size:clamp(1.2rem,2vw,2.4rem);margin-bottom:1vh}
+.pc .medal{font-size:clamp(2rem,4vw,5rem);line-height:1}
+.pc .pn{font-size:clamp(1.5rem,2.8vw,3.6rem);font-weight:800;letter-spacing:-.035em;line-height:1.02;word-break:break-word}
+.pc .ps{font-size:clamp(.9rem,1.3vw,1.6rem);font-weight:700;color:#e6e6ee}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:.4vh}
+.chips span{font-size:clamp(.7rem,.95vw,1.1rem);font-weight:600;padding:.3em .7em;border-radius:99px;background:rgba(255,255,255,.14);backdrop-filter:blur(10px)}
+.winall{position:fixed;inset:0;z-index:20;background:rgba(7,7,11,.94);backdrop-filter:blur(20px);padding:4vh 4vw;display:flex;flex-direction:column;gap:2vh;overflow:auto}
+.winall h2{font-size:clamp(1.8rem,3vw,3.6rem);letter-spacing:-.04em}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vh 1.4vw}
+.wi{display:flex;align-items:center;gap:.8vw;padding:1.1vh 1vw;border-radius:2vh}
+.wi .em{font-size:clamp(1.4rem,2vw,2.6rem)}
+.wi .tx{min-width:0}
+.wi small{display:block;color:var(--mut);font-weight:600;font-size:clamp(.7rem,.9vw,1.05rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wi b{font-size:clamp(.9rem,1.2vw,1.45rem);letter-spacing:-.01em}
+
+/* modal de categorias */
+.modal-bg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{width:min(760px,92vw);max-height:88vh;display:flex;flex-direction:column;gap:14px;padding:24px;background:rgba(24,24,32,.98)}
+.modal h3{font-size:1.5rem;letter-spacing:-.02em}
+.modal .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.modal .tools .btn{padding:.5em 1em;font-size:.85rem}
+.cl{overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:6px}
+.cl label{display:flex;align-items:center;gap:12px;padding:.6em .8em;border-radius:12px;cursor:pointer;font-weight:600}
+.cl label:hover{background:rgba(255,255,255,.06)}
+.cl input,.modal .self input{accent-color:#fd267a;width:18px;height:18px}
+.cl .n{color:var(--mut);font-variant-numeric:tabular-nums;width:2ch}
+.modal .self{display:flex;align-items:center;gap:12px;font-weight:600;padding:.4em .8em}
+.modal .foot{display:flex;justify-content:flex-end;gap:10px}
+#confetti{position:fixed;inset:0;z-index:25;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+<div id="conn">Reconectando ao servidor...</div>
+<main id="app"></main>
+<canvas id="confetti"></canvas>
+<button id="menuBtn" title="Opções">⋯</button>
+<div id="menu" class="glass">
+  <button id="mFull">Tela cheia</button>
+  <button id="mVotes">Reiniciar votação (mantém participantes)</button>
+  <button id="mAll" class="danger">Zerar tudo (apaga participantes)</button>
+</div>
+<div class="modal-bg" id="modalBg"><div class="modal glass" id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const photo = p => `/photo/${p.id}?v=${p.ver}`;
+const app = $('#app');
+let S = null, prev = null, curKey = '', primary = null, joinUrl = null, urls = [], showAll = false, es = null;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3000); }
+async function post(action, body = {}) {
+  try {
+    const r = await fetch('/api/host/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) toast(j.error || 'Erro');
+    return j;
+  } catch (e) { toast('Sem conexão com o servidor'); }
+}
+
+/* ---------- tempo real ---------- */
+function connect() {
+  es = new EventSource('/events/host');
+  es.onopen = () => $('#conn').classList.remove('show');
+  es.onmessage = e => { prev = S; S = JSON.parse(e.data); onState(); };
+  es.onerror = () => { $('#conn').classList.add('show'); if (es.readyState === 2) setTimeout(connect, 2000); };
+}
+function onState() {
+  const key = [S.phase, S.catIdx, S.revealShown ? 1 : 0, S.finalStep, showAll ? 1 : 0].join('|');
+  if (key !== curKey) { curKey = key; render(); celebrate(); } else update();
+}
+function celebrate() {
+  if (!prev) return;
+  if (S.phase === 'reveal' && S.revealShown && !(prev.phase === 'reveal' && prev.revealShown && prev.catIdx === S.catIdx) && S.result && S.result.winners.length) confetti(4200);
+  if (S.phase === 'final' && S.finalStep === S.podiumSize && prev.finalStep !== S.finalStep) confetti(7000);
+}
+function render() {
+  primary = null;
+  const v = views[S.phase]; app.innerHTML = v.html(); v.mount && v.mount();
+}
+function update() { const v = views[S.phase]; v.update && v.update(); }
+const views = {};
+
+/* ---------- lobby ---------- */
+function tile(p) {
+  const d = document.createElement('div'); d.className = 'ptile pop'; d.dataset.id = p.id; d.dataset.ver = p.ver;
+  d.innerHTML = `<img class="av" src="${photo(p)}" alt=""><span>${esc(p.name)}</span><button class="rm" title="Remover" type="button">×</button>`;
+  d.querySelector('.rm').onclick = () => { if (confirm(`Remover ${p.name} da sala?`)) post('remove', { id: p.id }); };
+  return d;
+}
+async function loadInfo() {
+  if (!urls.length) { try { urls = (await (await fetch('/api/host/info')).json()).urls || []; } catch (e) {} }
+  if (!joinUrl || !urls.includes(joinUrl)) joinUrl = urls[0] || location.origin;
+  const sel = $('#urlsel');
+  if (sel) {
+    sel.innerHTML = urls.map(u => `<option ${u === joinUrl ? 'selected' : ''}>${esc(u)}</option>`).join('');
+    sel.style.display = urls.length > 1 ? '' : 'none';
+    sel.onchange = () => { joinUrl = sel.value; setJoin(); };
+  }
+  setJoin();
+}
+function setJoin() {
+  const q = $('#qr'); if (q) q.src = '/api/qr.svg?u=' + encodeURIComponent(joinUrl);
+  const t = $('#joinurl'); if (t) t.textContent = joinUrl.replace(/^https?:\/\//, '');
+}
+const startNow = () => { if (S.total >= 2) post('start'); else toast('Precisa de pelo menos 2 pessoas'); };
+
+views.lobby = {
+  html() {
+    return `<section class="h-lobby">
+      <div class="l-left fade-in">
+        <div class="eyebrow">Festa de fim de ano</div>
+        <h1 class="mega">Melhores<br>do Ano <em>2026</em></h1>
+        <p class="lead">Escaneie o QR code, cadastre seu nome e sua foto.</p>
+        <div class="qrwrap"><div class="qr"><img id="qr" alt="QR code"></div>
+          <div><div class="join-url" id="joinurl"></div><select id="urlsel" style="display:none"></select></div></div>
+      </div>
+      <div class="l-right"><div class="count"><b id="cnt">0</b>na sala</div><div class="plist empty" id="plist"></div></div>
+      <footer class="hbar">
+        <button class="btn ghost" id="btnCats" type="button">Categorias · <span id="catcount"></span></button>
+        <button class="btn big" id="btnStart" type="button">Iniciar votação →</button>
+      </footer></section>`;
+  },
+  mount() {
+    $('#btnStart').onclick = startNow; $('#btnCats').onclick = openSettings; primary = startNow;
+    loadInfo(); this.update();
+  },
+  update() {
+    const list = $('#plist'); if (!list) return;
+    const have = new Map([...list.children].map(n => [n.dataset.id, n]));
+    S.players.forEach(p => {
+      const n = have.get(p.id);
+      if (!n) list.appendChild(tile(p));
+      else { if (n.dataset.ver !== p.ver || n.querySelector('span').textContent !== p.name) n.replaceWith(tile(p)); have.delete(p.id); }
+    });
+    have.forEach(n => n.remove());
+    $('#cnt').textContent = S.total; $('#catcount').textContent = S.enabledCount;
+    list.classList.toggle('empty', !S.total);
+    $('#btnStart').disabled = S.total < 2 || !S.enabledCount;
+  }
+};
+
+/* ---------- votação ---------- */
+const R = 90, CIRC = 2 * Math.PI * R;
+const revealNow = force => { if (S.allVoted || force) post('reveal', { force: !!force, catIdx: S.catIdx }); };
+views.voting = {
+  html() {
+    const c = S.cat, pct = S.totalCats ? (c.num - 1) / S.totalCats * 100 : 0;
+    return `<section class="h-vote">
+      <div class="topline fade-in"><span class="pill">Categoria&nbsp;<b>${pad(c.num)}</b>&nbsp;de ${pad(c.total)}</span><div class="cbar"><i style="width:${pct}%"></i></div></div>
+      <div class="vmain">
+        <div class="v-left fade-in"><div class="emoji">${c.emoji}</div><h1 class="ctitle">${esc(c.title)}</h1><p class="cdesc">${esc(c.desc)}</p></div>
+        <div class="v-right">
+          <div class="ring"><svg viewBox="0 0 200 200"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fd267a"/><stop offset="1" stop-color="#ff6036"/></linearGradient></defs>
+            <circle class="tr" cx="100" cy="100" r="${R}"/><circle class="pg" id="pg" cx="100" cy="100" r="${R}" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/></svg>
+            <div class="in"><b id="vcount">0/0</b><small>já votaram</small></div></div>
+          <div class="faltam" id="faltam"></div>
+          <div class="pgrid">${S.players.map(p => `<div class="pv" data-id="${p.id}" title="${esc(p.name)}"><img class="av" src="${photo(p)}" alt=""><i>✓</i></div>`).join('')}</div>
+        </div></div>
+      <footer class="hbar">
+        <button class="btn big" id="btnReveal" type="button">Revelar vencedor ✨</button>
+        <button class="btn ghost" id="btnForce" type="button">Revelar mesmo assim</button>
+      </footer></section>`;
+  },
+  mount() {
+    primary = () => revealNow(false);
+    $('#btnReveal').onclick = () => revealNow(false);
+    $('#btnForce').onclick = () => { if (confirm(`Só ${S.voted} de ${S.total} votaram. Revelar mesmo assim?`)) revealNow(true); };
+    this.update();
+  },
+  update() {
+    const pg = $('#pg'); if (!pg) return;
+    pg.style.strokeDashoffset = CIRC * (1 - (S.total ? S.voted / S.total : 0));
+    $('#vcount').textContent = `${S.voted}/${S.total}`;
+    $('#faltam').textContent = S.allVoted ? 'Todos votaram!' : `Faltam ${S.total - S.voted}`;
+    S.players.forEach(p => { const el = $(`.pv[data-id="${p.id}"]`); if (el) el.classList.toggle('done', p.voted); });
+    const b = $('#btnReveal'); b.disabled = !S.allVoted; b.classList.toggle('ready', S.allVoted);
+    $('#btnForce').style.display = S.allVoted ? 'none' : '';
+  }
+};
+
+/* ---------- revelação ---------- */
+const nextCat = () => post('next', { catIdx: S.catIdx });
+views.reveal = {
+  html() {
+    const c = S.cat;
+    if (!S.revealShown) return `<div class="suspense"><div class="big">${c.emoji}</div><div class="eyebrow" style="font-size:clamp(.9rem,1.4vw,1.6rem)">${esc(c.title)}</div>
+      <h1>E o vencedor é<span class="dots">&nbsp;<i></i><i></i><i></i></span></h1></div>`;
+    const r = S.result, last = c.num >= c.total;
+    const btn = `<footer class="hbar"><button class="btn big" id="btnNext" type="button">${last ? 'Ver ranking final 🏆' : 'Próxima categoria →'}</button></footer>`;
+    if (!r || !r.winners.length) return `<section class="h-reveal"><div class="suspense" style="flex:1"><div class="big">🤷</div><h1>Ninguém votou</h1></div>${btn}</section>`;
+    const tie = r.winners.length > 1, cls = r.winners.length === 1 ? 'n1' : r.winners.length === 2 ? 'n2' : 'nm', w0 = r.winners[0];
+    const cards = r.winners.map(w => `<div class="wcard"><img src="${photo(w)}" alt=""><div class="shade"></div><div class="wname">${esc(w.name)}</div></div>`).join('');
+    const others = r.others.length ? `<div class="others">${r.others.map(o => `<div class="orow"><img class="av" src="${photo(o)}" alt=""><div style="min-width:0"><div class="nm">${esc(o.name)}</div><div class="ob"><i style="width:${w0.n ? o.n / w0.n * 100 : 0}%"></i></div></div><span class="cn">${o.n}</span></div>`).join('')}</div>` : '';
+    return `<section class="h-reveal"><div class="eyebrow" style="font-size:clamp(.9rem,1.4vw,1.6rem)">${c.emoji}&nbsp;&nbsp;${esc(c.title)}</div>
+      <div class="rv"><div class="winners ${cls}">${cards}</div>
+        <div class="wmeta"><div class="tag">${tie ? 'EMPATE' : 'VENCEDOR'}</div>
+          <h2 class="grad-text">${tie ? esc(r.winners.map(w => w.name).join(' e ')) : esc(w0.name)}</h2>
+          <div class="vt">🏆 ${w0.n} ${w0.n === 1 ? 'voto' : 'votos'} · ${w0.pct}%</div>${others}</div></div>${btn}</section>`;
+  },
+  mount() { const b = $('#btnNext'); if (b) { b.onclick = nextCat; primary = nextCat; } }
+};
+
+/* ---------- ranking final ---------- */
+const finalStep = () => post('finalstep', { from: S.finalStep });
+views.final = {
+  html() {
+    const n = S.podiumSize, step = S.finalStep, medals = ['🥇', '🥈', '🥉'];
+    const order = [2, 1, 3].filter(r => r <= n);
+    const slots = order.map(r => {
+      const d = S.podium.find(x => x.rank === r), fresh = d && r === n - step + 1;
+      const chips = d ? d.cats.slice(0, 3).map(c => `<span>${c.emoji} ${esc(c.title)}</span>`).join('') + (d.cats.length > 3 ? `<span>+${d.cats.length - 3}</span>` : '') : '';
+      return `<div class="slot r${r} ${d ? 'on' : ''} ${fresh ? 'fresh' : ''}"><div class="pc">${d
+        ? `<img class="pimg" src="${photo(d)}" alt=""><div class="shade"></div><div class="medal">${medals[r - 1]}</div><div class="pn">${esc(d.name)}</div>
+           <div class="ps">${d.wins} ${d.wins === 1 ? 'categoria' : 'categorias'} · ${d.votes} votos</div><div class="chips">${chips}</div>`
+        : `<div class="q">?</div><div class="rk">${r}º lugar</div>`}</div></div>`;
+    }).join('');
+    const done = step >= n;
+    const label = done ? 'Ver todos os vencedores' : (n - step === 1 ? 'Revelar o campeão 👑' : `Revelar ${n - step}º lugar`);
+    const all = showAll && S.allWinners ? `<div class="winall"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Todos os vencedores</h2><button class="btn ghost" id="btnBack" type="button">Voltar ao pódio</button></div>
+      <div class="wgrid">${S.allWinners.map(w => `<div class="wi glass"><span class="em">${w.emoji}</span><div class="tx"><small>${esc(w.title)}</small><b>${w.winners.length ? esc(w.winners.map(x => x.name).join(' e ')) : 'Sem votos'}</b></div></div>`).join('')}</div></div>` : '';
+    return `<section class="h-final"><div class="eyebrow">Melhores do Ano 2026</div><h1 class="ftitle">Ranking <span class="grad-text">final</span></h1>
+      <div class="podium">${slots}</div>
+      <footer class="hbar"><button class="btn big" id="btnStep" type="button">${label}</button></footer></section>${all}`;
+  },
+  mount() {
+    const done = S.finalStep >= S.podiumSize;
+    const act = done ? () => { showAll = true; curKey = ''; onState(); } : finalStep;
+    $('#btnStep').onclick = act; primary = act;
+    const b = $('#btnBack'); if (b) { b.onclick = () => { showAll = false; curKey = ''; onState(); }; primary = null; }
+  }
+};
+
+/* ---------- configurações ---------- */
+function openSettings() {
+  const m = $('#modal');
+  m.innerHTML = `<h3>Categorias desta noite</h3>
+    <div class="tools"><button class="btn ghost" id="selAll" type="button">Marcar todas</button><button class="btn ghost" id="selNone" type="button">Desmarcar todas</button><span class="muted" id="selCount"></span></div>
+    <div class="cl">${S.categories.map(c => `<label><input type="checkbox" value="${c.id}" ${c.enabled ? 'checked' : ''}><span class="n">${pad(c.num)}</span><span>${c.emoji} ${esc(c.title)}</span></label>`).join('')}</div>
+    <label class="self"><input type="checkbox" id="selfVote" ${S.allowSelfVote ? 'checked' : ''}>Permitir votar em si mesmo</label>
+    <div class="foot"><button class="btn ghost" id="cancelS" type="button">Cancelar</button><button class="btn" id="saveS" type="button">Salvar</button></div>`;
+  const cnt = () => { $('#selCount').textContent = `${m.querySelectorAll('.cl input:checked').length} selecionadas`; };
+  m.querySelectorAll('.cl input').forEach(i => i.onchange = cnt); cnt();
+  $('#selAll').onclick = () => { m.querySelectorAll('.cl input').forEach(i => i.checked = true); cnt(); };
+  $('#selNone').onclick = () => { m.querySelectorAll('.cl input').forEach(i => i.checked = false); cnt(); };
+  const close = () => $('#modalBg').classList.remove('show');
+  $('#cancelS').onclick = close;
+  $('#saveS').onclick = async () => {
+    const enabled = [...m.querySelectorAll('.cl input:checked')].map(i => i.value);
+    if (!enabled.length) return toast('Selecione pelo menos uma categoria');
+    await post('settings', { enabled, allowSelfVote: $('#selfVote').checked }); close();
+  };
+  $('#modalBg').classList.add('show');
+}
+$('#modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg') e.target.classList.remove('show'); });
+
+/* ---------- menu, teclado, confete ---------- */
+$('#menuBtn').onclick = () => { $('#menu').classList.toggle('show'); $('#menuBtn').classList.toggle('open'); };
+document.addEventListener('click', e => { if (!e.target.closest('#menu') && !e.target.closest('#menuBtn')) { $('#menu').classList.remove('show'); $('#menuBtn').classList.remove('open'); } });
+$('#mFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); $('#menu').classList.remove('show'); };
+$('#mVotes').onclick = () => { $('#menu').classList.remove('show'); if (confirm('Reiniciar a votação? Os votos serão apagados, os participantes ficam.')) { showAll = false; post('reset', { mode: 'votes' }); } };
+$('#mAll').onclick = () => { $('#menu').classList.remove('show'); if (confirm('Zerar TUDO? Todos os participantes e votos serão apagados.')) { showAll = false; post('reset', { mode: 'all' }); } };
+document.addEventListener('keydown', e => {
+  if ($('#modalBg').classList.contains('show') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if ((e.key === ' ' || e.key === 'Enter') && primary) { e.preventDefault(); primary(); }
+});
+
+function confetti(ms = 4000) {
+  const cv = $('#confetti'), ctx = cv.getContext('2d'), dpr = devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+  const W = innerWidth, H = innerHeight, cols = ['#fd267a', '#ff6036', '#ffd60a', '#30d158', '#64d2ff', '#bf5af2', '#ffffff'];
+  const parts = [];
+  for (let i = 0; i < 260; i++) {
+    const left = i % 2 === 0;
+    parts.push({ x: left ? 0 : W, y: H * 0.95, vx: (left ? 1 : -1) * (4 + Math.random() * 12), vy: -(10 + Math.random() * 16),
+      w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], d: Math.random() * 600 });
+  }
+  const t0 = performance.now();
+  (function tick(t) {
+    const el = t - t0; ctx.clearRect(0, 0, W, H);
+    parts.forEach(p => {
+      if (el < p.d) return;
+      p.vy += 0.34; p.vx *= 0.992; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (ms - el) / 900)); ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    });
+    if (el < ms) requestAnimationFrame(tick); else ctx.clearRect(0, 0, W, H);
+  })(t0);
+}
+
+connect();
+</script>
+</body>
+</html>

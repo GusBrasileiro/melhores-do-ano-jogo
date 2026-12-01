@@ -31,7 +31,7 @@ function freshState(hostKey) {
     catIdx: -1,
     playlist: [],              // ids das categorias desta rodada, em ordem
     enabled: CATEGORIES.map(c => c.id),
-    allowSelfVote: true,
+    allowSelfVote: false,
     players: {},               // id -> {id, token, name, photo(base64), ver}
     order: [],                 // ids na ordem de entrada
     votes: {},                 // catId -> { voterId: candidateId }  (nunca enviado aos clientes)

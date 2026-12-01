@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: melhores-do-ano
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: HOST_KEY
+        generateValue: true

@@ -15,6 +15,10 @@ const crypto = require('crypto');
 let QRCode = null;
 try { QRCode = require('qrcode'); } catch (e) { console.warn('Pacote "qrcode" ausente. Rode: npm install'); }
 const CATEGORIES = require('./categories');
+const MODES = { natal2: 'Natal 2', zicasados: 'Zicasados' };
+const modeOf = c => c.mode || 'natal2';
+const modeCategories = mode => CATEGORIES.filter(c => modeOf(c) === mode);
+const defaultEnabled = mode => modeCategories(mode).map(c => c.id);
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -30,7 +34,9 @@ function freshState(hostKey) {
     phase: 'lobby',            // lobby | voting | reveal | final
     catIdx: -1,
     playlist: [],              // ids das categorias desta rodada, em ordem
-    enabled: CATEGORIES.map(c => c.id),
+    mode: 'natal2',
+    enabled: defaultEnabled('natal2'),
+    enabledByMode: { natal2: defaultEnabled('natal2'), zicasados: defaultEnabled('zicasados') },
     allowSelfVote: false,
     players: {},               // id -> {id, token, name, photo(base64), ver}
     order: [],                 // ids na ordem de entrada
@@ -46,6 +52,12 @@ function load() {
   try {
     const raw = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     S = Object.assign(freshState(raw.hostKey), raw);
+    // Preserva a seleção anterior ao introduzir os modos.
+    if (!Object.hasOwn(MODES, S.mode)) S.mode = 'natal2';
+    S.enabledByMode = Object.fromEntries(Object.keys(MODES).map(mode => [
+      mode, Array.isArray(raw.enabledByMode?.[mode]) ? raw.enabledByMode[mode] : defaultEnabled(mode)
+    ]));
+    if (Array.isArray(raw.enabled)) S.enabledByMode[S.mode] = raw.enabled;
   } catch (e) {
     S = freshState(null);
   }
@@ -53,7 +65,12 @@ function load() {
   if (!S.hostKey) S.hostKey = crypto.randomBytes(4).toString('hex');
   const known = new Set(CATEGORIES.map(c => c.id));
   S.allowSelfVote = false;
-  S.enabled = S.enabled.filter(id => known.has(id));
+  if (!Object.hasOwn(MODES, S.mode)) S.mode = 'natal2';
+  for (const mode of Object.keys(MODES)) {
+    const allowed = new Set(defaultEnabled(mode));
+    S.enabledByMode[mode] = (S.enabledByMode[mode] || []).filter(id => allowed.has(id));
+  }
+  S.enabled = S.enabledByMode[S.mode].slice();
   S.playlist = S.playlist.filter(id => known.has(id));
   if (S.phase === 'reveal') S.revealShown = true;
 }
@@ -152,7 +169,8 @@ function hostView() {
     role: 'host', phase: S.phase, total: players.length, voted, players,
     allVoted: players.length > 0 && voted >= players.length,
     allowSelfVote: S.allowSelfVote,
-    categories: CATEGORIES.map((c, i) => ({ id: c.id, num: i + 1, title: c.title, emoji: c.emoji, enabled: S.enabled.includes(c.id) })),
+    mode: S.mode, modes: Object.entries(MODES).map(([id, label]) => ({ id, label })),
+    categories: modeCategories(S.mode).map((c, i) => ({ id: c.id, num: i + 1, title: c.title, emoji: c.emoji, enabled: S.enabled.includes(c.id) })),
     enabledCount: S.enabled.length,
     cat: cat ? catPublic(cat, S.catIdx) : null,
     catIdx: S.catIdx, totalCats: S.playlist.length,
@@ -302,7 +320,18 @@ function hostAction(action, b) {
     }
     case 'settings': {
       if (S.phase !== 'lobby') throw httpErr(409, 'Só dá para mudar antes de começar.');
-      if (Array.isArray(b.enabled)) S.enabled = CATEGORIES.map(c => c.id).filter(id => b.enabled.includes(id));
+      if (b.mode !== undefined) {
+        if (!Object.hasOwn(MODES, b.mode)) throw httpErr(400, 'Modo inválido.');
+        if (b.mode !== S.mode) {
+          S.enabledByMode[S.mode] = S.enabled.slice();
+          S.mode = b.mode;
+          S.enabled = S.enabledByMode[S.mode].slice();
+        }
+      }
+      if (Array.isArray(b.enabled)) {
+        S.enabled = defaultEnabled(S.mode).filter(id => b.enabled.includes(id));
+        S.enabledByMode[S.mode] = S.enabled.slice();
+      }
       S.allowSelfVote = false;
       break;
     }

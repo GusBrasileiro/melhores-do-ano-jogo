@@ -59,3 +59,25 @@ module.exports = [
   { id: 'adulto', emoji: '🧯', title: 'Adulto Responsável do Grupo',
     desc: 'Quem organiza, resolve problemas, toma decisões sensatas e tenta manter o mínimo de ordem. A última esperança de responsabilidade em meio ao caos coletivo.' }
 ];
+
+// As categorias originais pertencem ao Natal 2.
+module.exports.push(...[
+  ['craque-sofa','⚽','Craque de Sofá','Quem mais entende de futebol e teria escalado a Seleção melhor que qualquer treinador.'],
+  ['caneco-ouro','🍻','Caneco de Ouro','Quem tem mais disposição para beber e sempre aguenta mais uma.'],
+  ['arranca-rabo','🥊','Arranca-Rabo do Ano','Quem mais arrumou discussão, até quando ninguém estava discutindo.'],
+  ['tio-pave','🤡','Tio do Pavê','Quem faz as piores piadas e ainda ri delas.'],
+  ['departamento-medico','🩼','Departamento Médico','Quem mais se machucou durante o ano e virou paciente oficial do grupo.'],
+  ['dr','🛋️','DR do Ano','Qual casal mais discutiu por motivos que ninguém conseguiu entender.'],
+  ['proximo-papai-mamae','👶','Próximo Papai ou Mamãe','Qual casal vai ter um filho primeiro.'],
+  ['fitness','💪','Fitness do Ano','Quem mais treina e faz questão de deixar todo mundo sabendo.'],
+  ['so-mais-uma','🍺','Só Mais Uma','Quem promete ir embora cedo e acaba fechando o bar.'],
+  ['var-resenha','🟨','VAR da Resenha','Quem mais reclama, debate e questiona qualquer decisão no futebol.'],
+  ['advogado-diabo','🗣️','Advogado do Diabo','Quem sempre encontra um argumento para defender até o que não tem defesa.'],
+  ['gado-ouro','❤️','Gado de Ouro','Quem mais faz tudo pelo parceiro ou parceira.'],
+  ['influencer','📱','Influencer do Grupo','Quem precisa registrar tudo antes de aproveitar o momento.'],
+  ['desaparecido','👻','Desaparecido do Ano','Quem mais some do WhatsApp e depois aparece como se nada tivesse acontecido.'],
+  ['pedreiro-buffet','🍔','Pedreiro de Buffet','Quem mais come e sempre dá um jeito de repetir o prato.'],
+  ['dancarino','🕺','Dançarino Sem Licença','Quem mais se solta na pista depois de beber.'],
+  ['confia','🧠','Confia Que Eu Sei','Quem fala com tanta confiança que quase convence todo mundo, mesmo estando errado.'],
+  ['figura','🏆','Figura do Ano','Quem mais rendeu histórias, momentos absurdos e motivos para o grupo rir durante o ano.']
+].map(([id, emoji, title, desc]) => ({ id: 'z-' + id, emoji, title, desc, mode: 'zicasados' })));

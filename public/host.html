@@ -328,7 +328,7 @@ views.reveal = {
     if (!S.revealShown) return `<div class="suspense"><div class="big">${c.emoji}</div><div class="eyebrow" style="font-size:clamp(.9rem,1.4vw,1.6rem)">${esc(c.title)}</div>
       <h1>E o vencedor é<span class="dots">&nbsp;<i></i><i></i><i></i></span></h1></div>`;
     const r = S.result, last = c.num >= c.total;
-    const btn = `<footer class="hbar"><button class="btn big" id="btnNext" type="button">${last ? 'Ver ranking final 🏆' : 'Próxima categoria →'}</button></footer>`;
+    const btn = `<footer class="hbar"><button class="btn big" id="btnNext" type="button">${last ? 'OK · Ver ranking final 🏆' : 'OK · Próxima categoria →'}</button></footer>`;
     if (!r || !r.winners.length) return `<section class="h-reveal"><div class="suspense" style="flex:1"><div class="big">🤷</div><h1>Ninguém votou</h1></div>${btn}</section>`;
     const tie = r.winners.length > 1, cls = r.winners.length === 1 ? 'n1' : r.winners.length === 2 ? 'n2' : 'nm', w0 = r.winners[0];
     const cards = r.winners.map(w => `<div class="wcard"><img src="${photo(w)}" alt=""><div class="shade"></div><div class="wname">${esc(w.name)}</div></div>`).join('');
@@ -431,6 +431,5 @@ function confetti(ms = 4000) {
 
 connect();
 </script>
-<script src="/prendas-ui.js"></script>
 </body>
 </html>

@@ -52,6 +52,7 @@ function load() {
   if (process.env.HOST_KEY) S.hostKey = process.env.HOST_KEY;
   if (!S.hostKey) S.hostKey = crypto.randomBytes(4).toString('hex');
   const known = new Set(CATEGORIES.map(c => c.id));
+  S.allowSelfVote = false;
   S.enabled = S.enabled.filter(id => known.has(id));
   S.playlist = S.playlist.filter(id => known.has(id));
   if (S.phase === 'reveal') S.revealShown = true;
@@ -159,6 +160,7 @@ function hostView() {
   };
   if (S.phase === 'reveal' && cat) out.result = resultView(cat.id);
   if (S.phase === 'final') Object.assign(out, finalView());
+  if (S.phase === 'reveal' && S.revealShown) out.prenda = P.view(null, true);
   return out;
 }
 
@@ -175,12 +177,13 @@ function playerView(pid) {
     out.voted = Object.keys(v).length;
     out.hasVoted = !!(me && v[me.id]);
     if (me && !out.hasVoted) {
-      const ids = S.order.filter(id => S.allowSelfVote || id !== me.id);
+      const ids = S.order.filter(id => id !== me.id);
       out.candidates = shuffled(ids, me.id + ':' + cat.id).map(id => pub(S.players[id]));
     }
   }
   if (S.phase === 'reveal' && cat && S.revealShown) out.result = resultView(cat.id);
   if (S.phase === 'final') Object.assign(out, finalView());
+  if (S.phase === 'reveal' && S.revealShown) out.prenda = P.view(pid);
   return out;
 }
 
@@ -241,7 +244,7 @@ function doVote(body) {
   if (body.catIdx !== S.catIdx) throw httpErr(409, 'A categoria mudou. Aguarde.');
   const cand = S.players[body.candidateId];
   if (!cand) throw httpErr(400, 'Candidato inválido.');
-  if (!S.allowSelfVote && cand.id === p.id) throw httpErr(400, 'Não vale votar em você mesmo.');
+  if (cand.id === p.id) throw httpErr(400, 'Não vale votar em você mesmo.');
   const v = S.votes[cat.id] || (S.votes[cat.id] = {});
   if (v[p.id]) return { ok: true };
   v[p.id] = cand.id;
@@ -255,7 +258,7 @@ function hostAction(action, b) {
       const list = CATEGORIES.filter(c => S.enabled.includes(c.id)).map(c => c.id);
       if (!list.length) throw httpErr(400, 'Selecione pelo menos uma categoria.');
       S.playlist = list; S.catIdx = 0; S.phase = 'voting';
-      S.votes = {}; S.results = {}; S.finalStep = 0; S.revealShown = false;
+      S.votes = {}; S.results = {}; S.prenda = null; S.finalStep = 0; S.revealShown = false;
       break;
     }
     case 'reveal': {
@@ -268,13 +271,20 @@ function hostAction(action, b) {
       S.phase = 'reveal'; S.revealShown = false;
       const idx = S.catIdx;
       setTimeout(() => {
-        if (S.phase === 'reveal' && S.catIdx === idx) { S.revealShown = true; save(); broadcast(); }
+        if (S.phase === 'reveal' && S.catIdx === idx) { S.revealShown = true; P.begin(); save(); broadcast(); }
       }, REVEAL_DELAY);
+      break;
+    }
+    case 'prenda-skip': {
+      if (b.catIdx !== S.catIdx) throw httpErr(409, 'A categoria mudou.');
+      P.skip();
       break;
     }
     case 'next': {
       if (S.phase !== 'reveal') return;
+      if (!S.revealShown || !P.ready()) throw httpErr(409, 'Aguarde a etapa de prendas terminar.');
       if (b.catIdx !== undefined && b.catIdx !== S.catIdx) return;
+      S.prenda = null;
       if (S.catIdx < S.playlist.length - 1) { S.catIdx++; S.phase = 'voting'; S.revealShown = false; }
       else { S.phase = 'final'; S.finalStep = 0; }
       break;
@@ -293,7 +303,7 @@ function hostAction(action, b) {
     case 'settings': {
       if (S.phase !== 'lobby') throw httpErr(409, 'Só dá para mudar antes de começar.');
       if (Array.isArray(b.enabled)) S.enabled = CATEGORIES.map(c => c.id).filter(id => b.enabled.includes(id));
-      if (typeof b.allowSelfVote === 'boolean') S.allowSelfVote = b.allowSelfVote;
+      S.allowSelfVote = false;
       break;
     }
     case 'reset': {
@@ -301,7 +311,7 @@ function hostAction(action, b) {
         const keep = S.hostKey;
         S = freshState(keep);
       } else {
-        S.phase = 'lobby'; S.catIdx = -1; S.playlist = []; S.votes = {}; S.results = {}; S.finalStep = 0; S.revealShown = false;
+        S.phase = 'lobby'; S.catIdx = -1; S.playlist = []; S.votes = {}; S.results = {}; S.prenda = null; S.finalStep = 0; S.revealShown = false;
       }
       break;
     }
@@ -374,6 +384,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET') {
       if (p === '/') return serveFile(res, 'index.html', 'text/html; charset=utf-8');
+      if (p === '/prendas-ui.js') return serveFile(res, 'prendas-ui.js', 'text/javascript; charset=utf-8');
       if (p === '/style.css') return serveFile(res, 'style.css', 'text/css; charset=utf-8');
       if (p === '/events') {
         const pid = url.searchParams.get('pid'); const token = url.searchParams.get('token');
@@ -425,6 +436,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST') {
       const body = await readBody(req);
       if (p === '/api/join') { const r = doJoin(body); save(); broadcast(); return json(res, 200, r); }
+      if (p === '/api/prenda') {
+        const player = auth(body);
+        P.action(player, body); save(); broadcast();
+        return json(res, 200, { ok: true });
+      }
       if (p === '/api/vote') { doVote(body); save(); broadcast(); return json(res, 200, { ok: true }); }
       if (p.startsWith('/api/host/')) {
         if (!isHost(req)) return json(res, 401, { error: 'Não autorizado' });
@@ -440,7 +456,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+const P = require('./prendas')({
+  state: () => S, currentCat, publicPlayer: pub, save, broadcast
+});
 load();
+P.recover();
+setInterval(() => P.tick(), 250);
 server.listen(PORT, '0.0.0.0', () => {
   const urls = lanUrls();
   console.log('\n  Melhores do Ano 2026 no ar\n');

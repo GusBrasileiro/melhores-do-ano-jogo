@@ -22,6 +22,7 @@
   function syncClock() {
     const p = S && S.prenda;
     if (p) offset = p.serverNow - Date.now();
+    else if (S?.serverNow) offset = S.serverNow - Date.now();
   }
   function showClock() {
     const el = document.getElementById('prClock');
@@ -40,11 +41,12 @@
       if (k !== lastStage) { curKey = ''; lastStage = k; }
       originalState();
       showClock();
+      updateVoteClock();
     };
     const old = views.reveal;
     const labels = {
       decide: 'Os vencedores estão decidindo se aceitam uma prenda.',
-      ideas: 'Todos podem enviar uma ideia de prenda.',
+      ideas: 'Os participantes que não vão fazer a prenda podem enviar ideias.',
       choose: 'Os vencedores que aceitaram estão escolhendo uma prenda.',
       complete: 'Etapa encerrada. Libere a próxima votação quando todos estiverem prontos.'
     };
@@ -79,15 +81,31 @@
           : p.stage === 'choose' ? `${p.pendingCount} escolhas pendentes` : '';
       }
     };
+    function updateVoteClock() {
+      let el = document.getElementById('hostVoteClock');
+      if (S?.phase !== 'voting') { if (el) el.remove(); return; }
+      if (!el) {
+        const target = document.querySelector('.h-vote .faltam');
+        if (!target) return;
+        el = document.createElement('div'); el.id = 'hostVoteClock'; target.after(el);
+      }
+      const seconds = S.votingDeadline ? Math.max(0, Math.ceil((S.votingDeadline - Date.now() - offset) / 1000)) : 0;
+      el.textContent = seconds ? `Tempo de votação · ${seconds}s` : 'Tempo de votação encerrado';
+      const force = document.getElementById('btnForce');
+      if (force) force.disabled = seconds > 0;
+    }
+    setInterval(updateVoteClock, 250);
     return;
   }
 
   const originalPick = pickView;
   pickView = function() {
     const p = S?.prenda;
+    if (S?.me && S.phase === 'voting' && !S.hasVoted && S.votingDeadline && Date.now() + offset >= S.votingDeadline) return 'pr_expired';
     if (!p || !S.me) return originalPick();
     if (p.stage === 'decide' && p.winner && p.decision === null) return 'pr_decide';
-    if (p.stage === 'ideas') return 'pr_ideas';
+    if (p.stage === 'ideas' && p.canSuggest) return 'pr_ideas';
+    if (p.stage === 'ideas' && !p.canSuggest) return 'pr_wait';
     if (p.stage === 'choose' && p.canChoose) return 'pr_choose';
     if (p.chosen && p.voters) return 'pr_done';
     return originalPick();
@@ -105,6 +123,9 @@
       };
     });
   }
+  views.pr_expired = {
+    render() { return panel('<h2>Tempo de votação encerrado</h2><p>Aguarde o anfitrião revelar o resultado.</p>'); }
+  };
   views.pr_decide = {
     render() {
       return panel(`<div class="eyebrow">Você venceu!</div><h2>Topa uma prenda?</h2>
@@ -115,6 +136,13 @@
       bindAction('#prYes,#prNo', 'decide', b => ({accept: b.id === 'prYes'}));
       showClock();
     }
+  };
+  views.pr_wait = {
+    render() {
+      return panel(`<div class="eyebrow">Sua prenda</div><h2>Aguarde as ideias</h2>
+        <p>Os outros participantes estão enviando desafios para você escolher.</p>${clock()}`);
+    },
+    mount() { showClock(); }
   };
   views.pr_ideas = {
     render() {
@@ -153,5 +181,42 @@
     }
   };
   const originalState = onState;
-  onState = function() { syncClock(); originalState(); showClock(); };
+  function showVoters() {
+    const last = S?.lastVoters;
+    const parent = document.querySelector('#app .vhead, #app .center-col, #app .pr-panel');
+    let box = document.getElementById('lastVoters');
+    if (!last || !parent) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'lastVoters'; parent.appendChild(box); }
+    const key = JSON.stringify(last);
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.style.cssText = 'padding:10px 12px;margin:8px auto 0;border:1px solid var(--stroke);border-radius:14px;background:var(--glass);text-align:center;font-size:.88rem;line-height:1.35;max-width:100%;overflow-wrap:anywhere';
+    box.innerHTML = `<div class="pr-note">Quem votou em você · ${h(last.title)}</div><strong>${h(last.names.join(', ') || 'Ninguém votou em você')}</strong>`;
+  }
+  function voteClock() {
+    const el = document.getElementById('playerVoteClock');
+    if (el && S?.votingDeadline) {
+      const seconds = Math.max(0, Math.ceil((S.votingDeadline - Date.now() - offset) / 1000));
+      el.textContent = seconds ? `Tempo de votação · ${seconds}s` : 'Tempo de votação encerrado';
+    }
+  }
+  onState = function() {
+    syncClock(); originalState(); showClock(); showVoters();
+    if (S?.phase === 'voting') {
+      const parent = document.querySelector('#app .vhead, #app .center-col');
+      if (parent && !document.getElementById('playerVoteClock')) {
+        const el = document.createElement('div'); el.id = 'playerVoteClock'; el.className = 'pr-note'; parent.prepend(el);
+      }
+      voteClock();
+    }
+  };
+  setInterval(() => {
+    voteClock();
+    if (S?.phase === 'voting' && S.me && !S.hasVoted && S.votingDeadline &&
+        Date.now() + offset >= S.votingDeadline && !document.querySelector('#app [data-vote-expired]')) {
+      onState();
+      const panel = document.querySelector('#app .pr-panel');
+      if (panel) panel.dataset.voteExpired = 'true';
+    }
+  }, 250);
 })();

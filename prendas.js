@@ -3,7 +3,7 @@
 // Estado da prenda fica no mesmo arquivo de estado da partida.
 module.exports = function createPrendas({ state, currentCat, publicPlayer, save, broadcast, now = Date.now }) {
   const DECISION_MS = 10000;
-  const IDEAS_MS = 15000;
+  const IDEAS_MS = Number(process.env.IDEAS_MS) || 30000;
 
   function current() {
     const s = state();
@@ -76,6 +76,7 @@ module.exports = function createPrendas({ state, currentCat, publicPlayer, save,
       if (p.winners.every(w => Object.hasOwn(p.decisions, w))) advance(p);
     } else if (body.action === 'idea') {
       if (p.stage !== 'ideas') fail('O tempo de sugestões terminou.');
+      if (p.decisions[id] === true) fail('Quem vai fazer a prenda não pode enviar ideias.', 403);
       const idea = String(body.text || '').replace(/\s+/g, ' ').trim();
       if (!idea || idea.length > 160) fail('Escreva uma ideia de até 160 caracteres.', 400);
       p.ideas[id] = idea;
@@ -114,6 +115,7 @@ module.exports = function createPrendas({ state, currentCat, publicPlayer, save,
     const winner = p.winners.includes(id);
     out.winner = winner;
     out.decision = winner && Object.hasOwn(p.decisions, id) ? p.decisions[id] : null;
+    out.canSuggest = p.stage === 'ideas' && p.decisions[id] !== true;
     out.myIdea = p.ideas[id] || '';
     out.canChoose = p.stage === 'choose' && p.decisions[id] === true && !Object.hasOwn(p.choices, id);
     if (out.canChoose) out.ideas = Object.entries(p.ideas).map(([key, text]) => ({ id: key, text }));

@@ -25,6 +25,8 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_PLAYERS = 80;
+const VOTING_MS = Number(process.env.VOTING_MS) || 45000;
+const TEST_CAT = { id: '__teste__', title: 'Rodada de teste', emoji: '🧪', desc: 'Quem escolheria a melhor playlist para a festa? Esta rodada não vale pontos.' };
 const REVEAL_DELAY = Number(process.env.REVEAL_DELAY) || 3400; // suspense antes do vencedor
 
 /* ---------- estado ---------- */
@@ -33,6 +35,7 @@ function freshState(hostKey) {
     hostKey,
     phase: 'lobby',            // lobby | voting | reveal | final
     catIdx: -1,
+    votingDeadline: null,
     playlist: [],              // ids das categorias desta rodada, em ordem
     mode: 'natal2',
     enabled: defaultEnabled('natal2'),
@@ -63,7 +66,7 @@ function load() {
   }
   if (process.env.HOST_KEY) S.hostKey = process.env.HOST_KEY;
   if (!S.hostKey) S.hostKey = crypto.randomBytes(4).toString('hex');
-  const known = new Set(CATEGORIES.map(c => c.id));
+  const known = new Set([...CATEGORIES.map(c => c.id), TEST_CAT.id]);
   S.allowSelfVote = false;
   if (!Object.hasOwn(MODES, S.mode)) S.mode = 'natal2';
   for (const mode of Object.keys(MODES)) {
@@ -90,9 +93,9 @@ function save() {
 
 /* ---------- helpers ---------- */
 function httpErr(status, msg) { const e = new Error(msg); e.status = status; return e; }
-const catById = id => CATEGORIES.find(c => c.id === id);
+const catById = id => id === TEST_CAT.id ? TEST_CAT : CATEGORIES.find(c => c.id === id);
 const currentCat = () => (S.catIdx >= 0 ? catById(S.playlist[S.catIdx]) || null : null);
-const catPublic = (c, idx) => ({ id: c.id, num: idx + 1, total: S.playlist.length, title: c.title, desc: c.desc, emoji: c.emoji });
+const catPublic = (c, idx) => ({ id: c.id, num: idx + 1, total: S.playlist.length, title: c.title, desc: c.desc, emoji: c.emoji, test: c.id === TEST_CAT.id });
 const pub = p => ({ id: p.id, name: p.name, ver: p.ver });
 
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -134,6 +137,7 @@ function ranking() {
   const stats = {};
   S.order.forEach(id => { stats[id] = { id, wins: 0, votes: 0, cats: [] }; });
   for (const catId of S.playlist) {
+    if (catId === TEST_CAT.id) continue;
     const r = S.results[catId]; if (!r) continue;
     r.entries.forEach(e => { if (stats[e.id]) stats[e.id].votes += e.n; });
     r.winners.forEach(id => { if (stats[id]) { stats[id].wins++; stats[id].cats.push(catId); } });
@@ -151,7 +155,7 @@ function finalView() {
   })).filter(x => x.rank > n - step);
   const out = { podium, podiumSize: n };
   if (step >= n) {
-    out.allWinners = S.playlist.map((id, i) => {
+    out.allWinners = S.playlist.filter(id => id !== TEST_CAT.id).map((id, i) => {
       const c = catById(id); const r = S.results[id];
       return { num: i + 1, title: c.title, emoji: c.emoji, winners: (r ? r.winners : []).filter(w => S.players[w]).map(w => pub(S.players[w])) };
     });
@@ -166,7 +170,7 @@ function hostView() {
   const players = S.order.map(id => { const p = S.players[id]; return { ...pub(p), voted: !!v[id] }; });
   const voted = players.filter(p => p.voted).length;
   const out = {
-    role: 'host', phase: S.phase, total: players.length, voted, players,
+    role: 'host', phase: S.phase, votingDeadline: S.votingDeadline, serverNow: Date.now(), total: players.length, voted, players,
     allVoted: players.length > 0 && voted >= players.length,
     allowSelfVote: S.allowSelfVote,
     mode: S.mode, modes: Object.entries(MODES).map(([id, label]) => ({ id, label })),
@@ -186,7 +190,7 @@ function playerView(pid) {
   const me = pid && S.players[pid] ? pub(S.players[pid]) : null;
   const cat = currentCat();
   const out = {
-    role: 'player', phase: S.phase, me, total: S.order.length, catIdx: S.catIdx,
+    role: 'player', phase: S.phase, votingDeadline: S.votingDeadline, serverNow: Date.now(), me, total: S.order.length, catIdx: S.catIdx,
     revealShown: S.revealShown, finalStep: S.finalStep,
     cat: cat ? catPublic(cat, S.catIdx) : null, allowSelfVote: S.allowSelfVote
   };
@@ -201,6 +205,16 @@ function playerView(pid) {
   }
   if (S.phase === 'reveal' && cat && S.revealShown) out.result = resultView(cat.id);
   if (S.phase === 'final') Object.assign(out, finalView());
+  // Só o próprio participante recebe os nomes de quem votou nele.
+  const completedIdx = S.phase === 'reveal' && S.revealShown ? S.catIdx :
+    (S.phase === 'voting' || S.phase === 'final' ? S.catIdx - (S.phase === 'voting' ? 1 : 0) : -1);
+  const completedId = S.playlist[completedIdx];
+  if (me && completedId && S.results[completedId]) {
+    const c = catById(completedId);
+    out.lastVoters = { title: c.title, test: c.id === TEST_CAT.id,
+      names: Object.entries(S.votes[completedId] || {}).filter(([, target]) => target === me.id)
+        .map(([voter]) => S.players[voter]?.name).filter(Boolean) };
+  }
   if (S.phase === 'reveal' && S.revealShown) out.prenda = P.view(pid);
   return out;
 }
@@ -260,6 +274,7 @@ function doVote(body) {
   const cat = currentCat();
   if (S.phase !== 'voting' || !cat) throw httpErr(409, 'Essa votação já foi encerrada.');
   if (body.catIdx !== S.catIdx) throw httpErr(409, 'A categoria mudou. Aguarde.');
+  if (S.votingDeadline && Date.now() >= S.votingDeadline) throw httpErr(409, 'O tempo de votação terminou.');
   const cand = S.players[body.candidateId];
   if (!cand) throw httpErr(400, 'Candidato inválido.');
   if (cand.id === p.id) throw httpErr(400, 'Não vale votar em você mesmo.');
@@ -275,7 +290,7 @@ function hostAction(action, b) {
       if (S.order.length < 2) throw httpErr(400, 'Precisa de pelo menos 2 pessoas.');
       const list = CATEGORIES.filter(c => S.enabled.includes(c.id)).map(c => c.id);
       if (!list.length) throw httpErr(400, 'Selecione pelo menos uma categoria.');
-      S.playlist = list; S.catIdx = 0; S.phase = 'voting';
+      S.playlist = [TEST_CAT.id, ...list]; S.catIdx = 0; S.phase = 'voting'; S.votingDeadline = Date.now() + VOTING_MS;
       S.votes = {}; S.results = {}; S.prenda = null; S.finalStep = 0; S.revealShown = false;
       break;
     }
@@ -285,6 +300,8 @@ function hostAction(action, b) {
       if (b.catIdx !== undefined && b.catIdx !== S.catIdx) return;
       const voted = Object.keys(S.votes[cat.id] || {}).length;
       if (!b.force && voted < S.order.length) throw httpErr(400, 'Ainda faltam votos.');
+      if (voted < S.order.length && S.votingDeadline && Date.now() < S.votingDeadline)
+        throw httpErr(409, 'Aguarde o tempo de votação terminar.');
       S.results[cat.id] = computeResult(cat.id);
       S.phase = 'reveal'; S.revealShown = false;
       const idx = S.catIdx;
@@ -303,8 +320,8 @@ function hostAction(action, b) {
       if (!S.revealShown || !P.ready()) throw httpErr(409, 'Aguarde a etapa de prendas terminar.');
       if (b.catIdx !== undefined && b.catIdx !== S.catIdx) return;
       S.prenda = null;
-      if (S.catIdx < S.playlist.length - 1) { S.catIdx++; S.phase = 'voting'; S.revealShown = false; }
-      else { S.phase = 'final'; S.finalStep = 0; }
+      if (S.catIdx < S.playlist.length - 1) { S.catIdx++; S.phase = 'voting'; S.revealShown = false; S.votingDeadline = Date.now() + VOTING_MS; }
+      else { S.phase = 'final'; S.finalStep = 0; S.votingDeadline = null; }
       break;
     }
     case 'finalstep': {
@@ -340,7 +357,7 @@ function hostAction(action, b) {
         const keep = S.hostKey;
         S = freshState(keep);
       } else {
-        S.phase = 'lobby'; S.catIdx = -1; S.playlist = []; S.votes = {}; S.results = {}; S.prenda = null; S.finalStep = 0; S.revealShown = false;
+        S.phase = 'lobby'; S.votingDeadline = null; S.catIdx = -1; S.playlist = []; S.votes = {}; S.results = {}; S.prenda = null; S.finalStep = 0; S.revealShown = false;
       }
       break;
     }
@@ -490,7 +507,14 @@ const P = require('./prendas')({
 });
 load();
 P.recover();
-setInterval(() => P.tick(), 250);
+let expiredVoting = null;
+setInterval(() => {
+  P.tick();
+  if (S.phase === 'voting' && S.votingDeadline && Date.now() >= S.votingDeadline) {
+    const key = S.catIdx + ':' + S.votingDeadline;
+    if (expiredVoting !== key) { expiredVoting = key; broadcast(); }
+  }
+}, 250);
 server.listen(PORT, '0.0.0.0', () => {
   const urls = lanUrls();
   console.log('\n  Melhores do Ano 2026 no ar\n');

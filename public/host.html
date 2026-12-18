@@ -366,7 +366,7 @@ function openSettings() {
   m.innerHTML = `<h3>Categorias desta noite</h3>
     <div class="tools"><button class="btn ghost" id="selAll" type="button">Marcar todas</button><button class="btn ghost" id="selNone" type="button">Desmarcar todas</button><span class="muted" id="selCount"></span></div>
     <div class="cl">${S.categories.map(c => `<label><input type="checkbox" value="${c.id}" ${c.enabled ? 'checked' : ''}><span class="n">${pad(c.num)}</span><span>${c.emoji} ${esc(c.title)}</span></label>`).join('')}</div>
-    <label class="self"><input type="checkbox" id="selfVote" ${S.allowSelfVote ? 'checked' : ''}>Permitir votar em si mesmo</label>
+    <label class="self"><input type="checkbox" id="selfVote" disabled>Voto próprio bloqueado</label>
     <div class="foot"><button class="btn ghost" id="cancelS" type="button">Cancelar</button><button class="btn" id="saveS" type="button">Salvar</button></div>`;
   const cnt = () => { $('#selCount').textContent = `${m.querySelectorAll('.cl input:checked').length} selecionadas`; };
   m.querySelectorAll('.cl input').forEach(i => i.onchange = cnt); cnt();
@@ -419,5 +419,6 @@ function confetti(ms = 4000) {
 
 connect();
 </script>
+<script src="/prendas-ui.js"></script>
 </body>
 </html>

@@ -25,6 +25,8 @@ body:hover #menuBtn{opacity:.35}#menuBtn:hover,#menuBtn.open{opacity:1!important
 #menu .danger{color:#ff6b6b}
 
 /* lobby */
+.mode-picker{display:flex;align-items:center;gap:.6em;font-weight:700;color:var(--txt);font-size:clamp(1rem,1.3vw,1.5rem)}
+.mode-picker select{font:inherit;color:var(--txt);background:#23232d;border:1px solid var(--stroke);border-radius:12px;padding:.55em .8em}
 .h-lobby{display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:1fr auto;gap:3vw}
 .l-left{display:flex;flex-direction:column;justify-content:center;gap:2.4vh}
 .l-left .mega em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -246,12 +248,21 @@ views.lobby = {
       </div>
       <div class="l-right"><div class="count"><b id="cnt">0</b>na sala</div><div class="plist empty" id="plist"></div></div>
       <footer class="hbar">
+        <label class="mode-picker">Modo de jogo
+          <select id="gameMode">${S.modes.map(m => `<option value="${esc(m.id)}" ${m.id === S.mode ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select>
+        </label>
         <button class="btn ghost" id="btnCats" type="button">Categorias · <span id="catcount"></span></button>
         <button class="btn big" id="btnStart" type="button">Iniciar votação →</button>
       </footer></section>`;
   },
   mount() {
     $('#btnStart').onclick = startNow; $('#btnCats').onclick = openSettings; primary = startNow;
+    $('#gameMode').onchange = async e => {
+      const select = e.target;
+      select.disabled = true;
+      try { const r = await post('settings', { mode: select.value }); if (!r || r.error) select.value = S.mode; }
+      finally { select.disabled = false; }
+    };
     loadInfo(); this.update();
   },
   update() {
@@ -264,6 +275,7 @@ views.lobby = {
     });
     have.forEach(n => n.remove());
     $('#cnt').textContent = S.total; $('#catcount').textContent = S.enabledCount;
+    if ($('#gameMode') && !$('#gameMode').disabled) $('#gameMode').value = S.mode;
     list.classList.toggle('empty', !S.total);
     $('#btnStart').disabled = S.total < 2 || !S.enabledCount;
   }
@@ -363,7 +375,7 @@ views.final = {
 /* ---------- configurações ---------- */
 function openSettings() {
   const m = $('#modal');
-  m.innerHTML = `<h3>Categorias desta noite</h3>
+  m.innerHTML = `<h3>Categorias · ${esc(S.modes.find(m => m.id === S.mode).label)}</h3>
     <div class="tools"><button class="btn ghost" id="selAll" type="button">Marcar todas</button><button class="btn ghost" id="selNone" type="button">Desmarcar todas</button><span class="muted" id="selCount"></span></div>
     <div class="cl">${S.categories.map(c => `<label><input type="checkbox" value="${c.id}" ${c.enabled ? 'checked' : ''}><span class="n">${pad(c.num)}</span><span>${c.emoji} ${esc(c.title)}</span></label>`).join('')}</div>
     <label class="self"><input type="checkbox" id="selfVote" disabled>Voto próprio bloqueado</label>
